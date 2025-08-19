@@ -1,0 +1,43 @@
+import React from 'react';
+import { FlatJsonObject } from './types/schema';
+import { createPrompt } from './engine/prompt';
+import { parseSchema } from './engine/validator';
+import { renderComponent } from './engine/renderer';
+
+export interface GenerateUIOptions {
+  llmFunction: (prompt: string) => Promise<string>;
+}
+
+export async function generateUI(
+  data: FlatJsonObject[], 
+  options: GenerateUIOptions
+): Promise<React.ReactElement> {
+  if (!data || data.length === 0) {
+    throw new Error('Data array cannot be empty');
+  }
+
+  const prompt = createPrompt(data);
+  
+  const llmResponse = await options.llmFunction(prompt);
+  
+  const validationResult = parseSchema(llmResponse.trim());
+  
+  if (!validationResult.success) {
+    const errorMessages = validationResult.errors?.map(e => e.message).join(', ') || 'Unknown validation error';
+    throw new Error(`Schema validation failed: ${errorMessages}`);
+  }
+  
+  if (!validationResult.schema) {
+    throw new Error('No schema generated');
+  }
+  
+  return renderComponent({
+    schema: validationResult.schema,
+    data
+  });
+}
+
+export { parseSchema } from './engine/validator';
+export { renderComponent } from './engine/renderer';
+export { createPrompt } from './engine/prompt';
+export * from './types/schema';
