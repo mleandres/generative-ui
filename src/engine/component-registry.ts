@@ -1,4 +1,4 @@
-export interface ComponentDefinition {
+interface ComponentDefinition {
   name: string;
   description: string;
   schema: string;
@@ -6,7 +6,7 @@ export interface ComponentDefinition {
 }
 
 // Table Component
-export const TableComponent: ComponentDefinition = {
+const TableComponent: ComponentDefinition = {
   name: 'Table',
   description: 'Use for structured data comparison where rows can be compared side-by-side (users, transactions, logs). Best for uniform data with consistent fields.',
   schema: `<Table data-uuid="unique-id">
@@ -18,7 +18,7 @@ export const TableComponent: ComponentDefinition = {
 };
 
 // Card Component
-export const CardComponent: ComponentDefinition = {
+const CardComponent: ComponentDefinition = {
   name: 'Card',
   description: 'Use for content-rich items that benefit from visual hierarchy and individual focus (products, articles, profiles). Ideal when each item has substantial content or varying field importance.',
   schema: `<Card data-uuid="unique-id" title-field="fieldName">
@@ -30,7 +30,7 @@ export const CardComponent: ComponentDefinition = {
 };
 
 // KeyValueList Component
-export const KeyValueListComponent: ComponentDefinition = {
+const KeyValueListComponent: ComponentDefinition = {
   name: 'KeyValueList',
   description: 'Use for settings/configuration data or simple attribute pairs where you want labeled key-value relationships. Best for heterogeneous data that doesn\'t fit tabular format.',
   schema: `<KeyValueList data-uuid="unique-id">
@@ -42,7 +42,7 @@ export const KeyValueListComponent: ComponentDefinition = {
 };
 
 // List Component
-export const ListComponent: ComponentDefinition = {
+const ListComponent: ComponentDefinition = {
   name: 'List',
   description: 'Use for simple item enumeration without complex structure (tags, categories, names). Best for minimal data that just needs to be listed sequentially.',
   schema: `<List data-uuid="unique-id" item-field="fieldName">
@@ -54,7 +54,7 @@ export const ListComponent: ComponentDefinition = {
 };
 
 // Grid Component
-export const GridComponent: ComponentDefinition = {
+const GridComponent: ComponentDefinition = {
   name: 'Grid',
   description: 'Use for compact display of many similar items in a grid layout (thumbnails, previews, tiles). Prioritizes space efficiency and visual browsing over detailed comparison.',
   schema: `<Grid data-uuid="unique-id" title-field="fieldName">
@@ -66,7 +66,7 @@ export const GridComponent: ComponentDefinition = {
 };
 
 // Tabs Component
-export const TabsComponent: ComponentDefinition = {
+const TabsComponent: ComponentDefinition = {
   name: 'Tabs',
   description: 'Use for organizing different data types into separate views (multi-category single items)',
   schema: `<Tabs data-uuid="unique-id">
@@ -78,7 +78,7 @@ export const TabsComponent: ComponentDefinition = {
 };
 
 // Dashboard Component
-export const DashboardComponent: ComponentDefinition = {
+const DashboardComponent: ComponentDefinition = {
   name: 'Dashboard',
   description: 'Use for multiple related data categories that should be organized into separate sections. Best when you have distinct data types that benefit from grouped presentation.',
   schema: `<Dashboard data-uuid="unique-id" title="Dashboard Title">
@@ -92,7 +92,7 @@ export const DashboardComponent: ComponentDefinition = {
 };
 
 // Component Registry
-export const COMPONENT_REGISTRY: ComponentDefinition[] = [
+const COMPONENT_REGISTRY: ComponentDefinition[] = [
   TableComponent,
   CardComponent,
   KeyValueListComponent,

@@ -1,7 +1,5 @@
-import { 
-  ComponentSchema, 
-  ValidationResult, 
-  ValidationError, 
+import {
+  ValidationResult,
   ComponentType,
   TableSchema,
   CardSchema,

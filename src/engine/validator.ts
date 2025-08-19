@@ -1,8 +1,6 @@
 import { DOMParser } from '@xmldom/xmldom';
-import { 
-  ComponentSchema, 
-  ValidationResult, 
-  ValidationError, 
+import {
+  ValidationResult,
   ComponentType,
   TableSchema,
   CardSchema,

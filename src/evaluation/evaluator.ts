@@ -1,5 +1,5 @@
 import { TestCase } from './test-cases';
-import { createSmartPrompt } from '../engine/smart-prompt';
+import { createPrompt } from '../engine/prompt';
 import { parseSchema } from '../engine/validator';
 import { ComponentSchema, DashboardSchema } from '../types/schema';
 import fs from 'fs';
@@ -122,7 +122,7 @@ export class UISchemaEvaluator {
 
     try {
       // Generate prompt and get LLM response
-      const prompt = createSmartPrompt(testCase.data);
+      const prompt = createPrompt(testCase.data);
       const llmResponse = this.useMockLLM 
         ? await this.mockLLMFunction(prompt)
         : await this.llmFunction(prompt);

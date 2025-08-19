@@ -110,8 +110,8 @@ function printDetailedResults(summary: any) {
     }
     
     if (result.featuresExpected.length > 0) {
-      const foundFeatures = result.featuresFound.filter(f => result.featuresExpected.includes(f));
-      const missingFeatures = result.featuresExpected.filter(f => !result.featuresFound.includes(f));
+      const foundFeatures = result.featuresFound.filter((f: any) => result.featuresExpected.includes(f));
+      const missingFeatures = result.featuresExpected.filter((f: any) => !result.featuresFound.includes(f));
       
       if (foundFeatures.length > 0) {
         console.log(`   ✓ Found: ${foundFeatures.join(', ')}`);

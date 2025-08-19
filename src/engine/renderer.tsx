@@ -1,6 +1,6 @@
 import React from 'react';
 import { ComponentSchema, FlatJsonObject, DashboardData } from '../types/schema';
-import { Table, Card, KeyValueList, Dashboard } from '../components';
+import { Table, Card, KeyValueList, Dashboard } from '../components'
 
 interface RenderComponentProps {
   schema: ComponentSchema;

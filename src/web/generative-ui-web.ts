@@ -1,6 +1,6 @@
 import React from 'react';
 import { FlatJsonObject, DashboardData } from '../types/schema';
-import { createSmartPrompt } from '../engine/smart-prompt';
+import { createPrompt } from '../engine/prompt';
 import { parseSchema } from '../engine/browser-validator';
 import { renderComponent } from '../engine/renderer';
 
@@ -20,7 +20,7 @@ export async function generateUI(
     throw new Error('Data array cannot be empty');
   }
 
-  const prompt = createSmartPrompt(data);
+  const prompt = createPrompt(data);
   
   const llmResponse = await options.llmFunction(prompt);
   
@@ -43,5 +43,5 @@ export async function generateUI(
 
 export { parseSchema } from '../engine/browser-validator';
 export { renderComponent } from '../engine/renderer';
-export { createSmartPrompt } from '../engine/smart-prompt';
+export { createPrompt } from '../engine/prompt';
 export * from '../types/schema';

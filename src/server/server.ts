@@ -1,9 +1,8 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
-import { FlatJsonObject, DashboardData } from '../generative-ui';
 import { createClaudeFunction } from '../claude-integration';
-import { createSmartPrompt } from '../engine/smart-prompt';
+import { createPrompt } from '../engine/prompt';
 import { parseSchema } from '../engine/validator';
 import { renderComponent } from '../engine/renderer';
 
@@ -32,7 +31,7 @@ const claudeFunction = createClaudeFunction({
 });
 
 // Health check
-app.get('/health', (req, res) => {
+app.get('/health', (_, res) => {
   res.json({ status: 'ok', message: 'Generative UI API Server' });
 });
 
@@ -50,7 +49,7 @@ app.post('/api/generate-ui', async (req, res) => {
     console.log(`🧠 Smart UI generation for data structure`);
     
     // Use unified smart prompt that lets LLM decide
-    const prompt = createSmartPrompt(data);
+    const prompt = createPrompt(data);
     const llmResponse = await claudeFunction(prompt);
     
     // Parse and validate the response

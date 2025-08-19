@@ -1,47 +1,25 @@
-import { FlatJsonObject } from '../types/schema';
+import { FlatJsonObject, DashboardData } from '../types/schema';
+import { generateComponentsSection } from './component-registry';
 
-export function createPrompt(data: FlatJsonObject[]): string {
-  const sampleData = data.slice(0, 3);
-  const allFields = Array.from(new Set(data.flatMap(Object.keys)));
-  
-  return `Analyze this JSON data and generate a UI component schema. Return only valid XML.
+export function createPrompt(data: FlatJsonObject[] | DashboardData): string {
+  return `Analyze this data and generate the most appropriate UI component schema.
 
-Data sample (${data.length} total items):
-${JSON.stringify(sampleData, null, 2)}
+Data:
+${JSON.stringify(data, null, 2)}
 
-Available fields: ${allFields.join(', ')}
+Available Components:
 
-Choose ONE component type:
-
-1. Table - for tabular data
-<Table data-uuid="uuid">
-  <columns>
-    <column>field1</column>
-    <column>field2</column>
-  </columns>
-</Table>
-
-2. Card - for rich object display
-<Card data-uuid="uuid" title-field="name">
-  <fields>
-    <field>field1</field>
-    <field>field2</field>
-  </fields>
-</Card>
-
-3. KeyValueList - for simple key-value pairs
-<KeyValueList data-uuid="uuid">
-  <pairs>
-    <pair key="Label 1" value-field="field1"/>
-    <pair key="Label 2" value-field="field2"/>
-  </pairs>
-</KeyValueList>
+${generateComponentsSection()}
 
 Rules:
-- Use a unique data-uuid
+- Use unique data-uuid for each component
 - Only reference fields that exist in the data
-- Choose the most appropriate component for the data structure
-- Return only the XML, no explanation
+- For Dashboard sections, data-key must match object keys
+- Choose the most appropriate component(s) for the data structure
+- Use the SIMPLEST component that fits the data - prefer single components over complex layouts
+- Only use Dashboard when you have multiple distinct data categories (objects with different keys)
+
+IMPORTANT: Respond with ONLY the XML component schema. Do not include any explanatory text, introductions, or conclusions. Start your response directly with the XML element.
 
 Component:`;
 }
