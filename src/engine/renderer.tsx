@@ -1,14 +1,33 @@
 import React from 'react';
-import { ComponentSchema, FlatJsonObject, DashboardData } from '../types/schema';
-import { Table, Card, KeyValueList, Dashboard } from '../components'
+import { ComponentSchema, FlatJsonObject } from '../types/schema';
+import { Text, KeyValue, Table, Card, List, Grid, Tabs } from '../components';
 
 interface RenderComponentProps {
   schema: ComponentSchema;
-  data: FlatJsonObject[] | DashboardData;
+  data: FlatJsonObject[] | Record<string, FlatJsonObject[]>;
 }
 
 export function renderComponent({ schema, data }: RenderComponentProps): React.ReactElement {
   switch (schema.type) {
+    case 'Text':
+      return (
+        <Text
+          data={(data as FlatJsonObject[])[0] || {}}
+          field={schema.field}
+          dataUuid={schema.dataUuid}
+        />
+      );
+    
+    case 'KeyValue':
+      return (
+        <KeyValue
+          data={(data as FlatJsonObject[])[0] || {}}
+          keyLabel={schema.key}
+          valueField={schema.valueField}
+          dataUuid={schema.dataUuid}
+        />
+      );
+    
     case 'Table':
       return (
         <Table
@@ -23,25 +42,35 @@ export function renderComponent({ schema, data }: RenderComponentProps): React.R
         <Card
           data={data as FlatJsonObject[]}
           titleField={schema.titleField}
-          fields={schema.fields}
+          components={schema.components}
           dataUuid={schema.dataUuid}
         />
       );
     
-    case 'KeyValueList':
+    case 'List':
       return (
-        <KeyValueList
+        <List
           data={data as FlatJsonObject[]}
-          pairs={schema.pairs}
+          components={schema.components}
           dataUuid={schema.dataUuid}
         />
       );
     
-    case 'Dashboard':
+    case 'Grid':
       return (
-        <Dashboard
+        <Grid
+          data={data as FlatJsonObject[]}
+          columns={schema.columns}
+          components={schema.components}
+          dataUuid={schema.dataUuid}
+        />
+      );
+    
+    case 'Tabs':
+      return (
+        <Tabs
           schema={schema}
-          data={data as DashboardData}
+          data={data as Record<string, FlatJsonObject[]>}
         />
       );
     

@@ -138,6 +138,7 @@ npm run server
 
 ### High Priority
 
+- [ ] **Server-side rendering (SSR)** - Currently using client-side rendering engine, would be nice to have server-side rendered components for better performance and SEO
 - [ ] **Update Grid to be a layout component** instead of a data component
 - [ ] **Separate data components vs layout components**
   - [ ] Update prompt structure to distinguish between them

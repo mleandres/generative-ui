@@ -1,14 +1,13 @@
 import React, { useState } from 'react';
-import { DashboardData, TabsSchema, TableSchema, CardSchema, KeyValueListSchema, ListSchema, GridSchema } from '../types/schema';
+import { FlatJsonObject, TabsSchema } from '../types/schema';
 import { Table } from './Table';
 import { Card } from './Card';
-import { KeyValueList } from './KeyValueList';
 import { List } from './List';
 import { Grid } from './Grid';
 
 interface TabsProps {
   schema: TabsSchema;
-  data: DashboardData;
+  data: Record<string, FlatJsonObject[]>;
 }
 
 export const Tabs: React.FC<TabsProps> = ({ schema, data }) => {
@@ -60,50 +59,37 @@ export const Tabs: React.FC<TabsProps> = ({ schema, data }) => {
         return (
           <Table
             data={tabData}
-            columns={(tab.component as TableSchema).columns}
+            columns={tab.component.columns}
             dataUuid={tab.component.dataUuid}
           />
         );
       
       case 'Card':
-        const cardComponent = tab.component as CardSchema;
         return (
           <Card
             data={tabData}
-            titleField={cardComponent.titleField}
-            fields={cardComponent.fields}
-            dataUuid={cardComponent.dataUuid}
-          />
-        );
-      
-      case 'KeyValueList':
-        return (
-          <KeyValueList
-            data={tabData}
-            pairs={(tab.component as KeyValueListSchema).pairs}
+            titleField={tab.component.titleField}
+            components={tab.component.components}
             dataUuid={tab.component.dataUuid}
           />
         );
 
       case 'List':
-        const listComponent = tab.component as ListSchema;
         return (
           <List
             data={tabData}
-            itemField={listComponent.itemField}
-            displayFields={listComponent.displayFields}
-            dataUuid={listComponent.dataUuid}
+            components={tab.component.components}
+            dataUuid={tab.component.dataUuid}
           />
         );
 
       case 'Grid':
-        const gridComponent = tab.component as GridSchema;
         return (
           <Grid
             data={tabData}
-            titleField={gridComponent.titleField}
-            fields={gridComponent.fields}
-            dataUuid={gridComponent.dataUuid}
+            columns={tab.component.columns}
+            components={tab.component.components}
+            dataUuid={tab.component.dataUuid}
           />
         );
       

@@ -52,7 +52,7 @@ async function testGenerativeUI() {
     
     try {
       const component = await generateUI(testCase.data, { llmFunction: claudeFunction });
-      console.log('✅ Success! Generated component:', component.type.name);
+      console.log('✅ Success! Generated component:', typeof component.type === 'string' ? component.type : component.type.name);
       console.log('Props:', Object.keys(component.props));
       console.log('');
     } catch (error) {
@@ -62,7 +62,8 @@ async function testGenerativeUI() {
   }
 }
 
-if (require.main === module) {
+// ES module entry point check
+if (import.meta.url === `file://${process.argv[1]}`) {
   testGenerativeUI().then(() => {
     console.log('🎉 All tests completed!');
     process.exit(0);

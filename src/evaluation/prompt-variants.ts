@@ -1,9 +1,9 @@
-import { FlatJsonObject, DashboardData } from '../types/schema';
+import { FlatJsonObject } from '../types/schema';
 
 export interface PromptVariant {
   name: string;
   description: string;
-  createPrompt: (data: FlatJsonObject[] | DashboardData) => string;
+  createPrompt: (data: FlatJsonObject[] | Record<string, FlatJsonObject[]>) => string;
 }
 
 export const PROMPT_VARIANTS: PromptVariant[] = [

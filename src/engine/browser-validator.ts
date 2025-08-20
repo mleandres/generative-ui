@@ -1,11 +1,15 @@
 import {
   ValidationResult,
   ComponentType,
+  AtomicComponentSchema,
+  TextSchema,
+  KeyValueSchema,
   TableSchema,
   CardSchema,
-  KeyValueListSchema,
-  DashboardSchema,
-  DashboardSection
+  ListSchema,
+  GridSchema,
+  TabsSchema,
+  TabSection
 } from '../types/schema';
 
 export function parseSchema(xmlString: string): ValidationResult {
@@ -41,14 +45,20 @@ export function parseSchema(xmlString: string): ValidationResult {
     }
 
     switch (type) {
+      case 'Text':
+        return validateTextSchema(componentElement, dataUuid);
+      case 'KeyValue':
+        return validateKeyValueSchema(componentElement, dataUuid);
       case 'Table':
         return validateTableSchema(componentElement, dataUuid);
       case 'Card':
         return validateCardSchema(componentElement, dataUuid);
-      case 'KeyValueList':
-        return validateKeyValueListSchema(componentElement, dataUuid);
-      case 'Dashboard':
-        return validateDashboardSchema(componentElement, dataUuid);
+      case 'List':
+        return validateListSchema(componentElement, dataUuid);
+      case 'Grid':
+        return validateGridSchema(componentElement, dataUuid);
+      case 'Tabs':
+        return validateTabsSchema(componentElement, dataUuid);
       default:
         return {
           success: false,
@@ -94,31 +104,98 @@ function validateTableSchema(element: Element, dataUuid: string): ValidationResu
   };
 }
 
+function validateTextSchema(element: Element, dataUuid: string): ValidationResult {
+  const field = element.textContent?.trim();
+  if (!field) {
+    return {
+      success: false,
+      errors: [{ message: 'Text component must have field content' }]
+    };
+  }
+
+  const schema: TextSchema = {
+    type: 'Text',
+    dataUuid,
+    field
+  };
+
+  return {
+    success: true,
+    schema
+  };
+}
+
+function validateKeyValueSchema(element: Element, dataUuid: string): ValidationResult {
+  const key = element.getAttribute('key');
+  const valueField = element.getAttribute('value-field');
+  
+  if (!key || !valueField) {
+    return {
+      success: false,
+      errors: [{ message: 'KeyValue component missing key or value-field attribute' }]
+    };
+  }
+
+  const schema: KeyValueSchema = {
+    type: 'KeyValue',
+    dataUuid,
+    key,
+    valueField
+  };
+
+  return {
+    success: true,
+    schema
+  };
+}
+
 function validateCardSchema(element: Element, dataUuid: string): ValidationResult {
-  const fieldsElement = element.querySelector('fields');
-  if (!fieldsElement) {
-    return {
-      success: false,
-      errors: [{ message: 'Card missing fields element' }]
-    };
-  }
-
-  const fieldElements = fieldsElement.querySelectorAll('field');
-  if (fieldElements.length === 0) {
-    return {
-      success: false,
-      errors: [{ message: 'Card must have at least one field' }]
-    };
-  }
-
-  const fields = Array.from(fieldElements).map(field => field.textContent?.trim() || '');
   const titleField = element.getAttribute('title-field') || undefined;
+  const components: AtomicComponentSchema[] = [];
+
+  // Find atomic components within the card
+  for (let i = 0; i < element.children.length; i++) {
+    const childElement = element.children[i];
+    const componentType = childElement.tagName;
+    const componentDataUuid = childElement.getAttribute('data-uuid') || `${dataUuid}-${componentType}-${i}`;
+    
+    let componentValidation: ValidationResult;
+    switch (componentType) {
+      case 'Text':
+        componentValidation = validateTextSchema(childElement, componentDataUuid);
+        break;
+      case 'KeyValue':
+        componentValidation = validateKeyValueSchema(childElement, componentDataUuid);
+        break;
+      default:
+        return {
+          success: false,
+          errors: [{ message: `Card can only contain Text or KeyValue components, found: ${componentType}` }]
+        };
+    }
+
+    if (!componentValidation.success || !componentValidation.schema) {
+      return {
+        success: false,
+        errors: componentValidation.errors || [{ message: `Invalid component in Card: ${componentType}` }]
+      };
+    }
+
+    components.push(componentValidation.schema as AtomicComponentSchema);
+  }
+
+  if (components.length === 0) {
+    return {
+      success: false,
+      errors: [{ message: 'Card must contain at least one atomic component' }]
+    };
+  }
 
   const schema: CardSchema = {
     type: 'Card',
     dataUuid,
     titleField,
-    fields
+    components
   };
 
   return {
@@ -127,83 +204,150 @@ function validateCardSchema(element: Element, dataUuid: string): ValidationResul
   };
 }
 
-function validateKeyValueListSchema(element: Element, dataUuid: string): ValidationResult {
-  const pairsElement = element.querySelector('pairs');
-  if (!pairsElement) {
-    return {
-      success: false,
-      errors: [{ message: 'KeyValueList missing pairs element' }]
-    };
-  }
+function validateListSchema(element: Element, dataUuid: string): ValidationResult {
+  const components: AtomicComponentSchema[] = [];
 
-  const pairElements = pairsElement.querySelectorAll('pair');
-  if (pairElements.length === 0) {
-    return {
-      success: false,
-      errors: [{ message: 'KeyValueList must have at least one pair' }]
-    };
-  }
-
-  const pairs = Array.from(pairElements).map(pair => {
-    const key = pair.getAttribute('key');
-    const valueField = pair.getAttribute('value-field');
+  // Find atomic components within the list
+  for (let i = 0; i < element.children.length; i++) {
+    const childElement = element.children[i];
+    const componentType = childElement.tagName;
+    const componentDataUuid = childElement.getAttribute('data-uuid') || `${dataUuid}-${componentType}-${i}`;
     
-    if (!key || !valueField) {
-      throw new Error('Pair missing key or value-field attribute');
+    let componentValidation: ValidationResult;
+    switch (componentType) {
+      case 'Text':
+        componentValidation = validateTextSchema(childElement, componentDataUuid);
+        break;
+      case 'KeyValue':
+        componentValidation = validateKeyValueSchema(childElement, componentDataUuid);
+        break;
+      default:
+        return {
+          success: false,
+          errors: [{ message: `List can only contain Text or KeyValue components, found: ${componentType}` }]
+        };
     }
-    
-    return { key, valueField };
-  });
 
-  const schema: KeyValueListSchema = {
-    type: 'KeyValueList',
-    dataUuid,
-    pairs
-  };
-
-  return {
-    success: true,
-    schema
-  };
-}
-
-function validateDashboardSchema(element: Element, dataUuid: string): ValidationResult {
-  const title = element.getAttribute('title') || undefined;
-  const sectionsElement = element.querySelector('sections');
-  
-  if (!sectionsElement) {
-    return {
-      success: false,
-      errors: [{ message: 'Dashboard missing sections element' }]
-    };
-  }
-
-  const sectionElements = sectionsElement.querySelectorAll('section');
-  if (sectionElements.length === 0) {
-    return {
-      success: false,
-      errors: [{ message: 'Dashboard must have at least one section' }]
-    };
-  }
-
-  const sections: DashboardSection[] = [];
-  
-  for (const sectionElement of Array.from(sectionElements)) {
-    const sectionTitle = sectionElement.getAttribute('title');
-    const dataKey = sectionElement.getAttribute('data-key');
-    
-    if (!sectionTitle || !dataKey) {
+    if (!componentValidation.success || !componentValidation.schema) {
       return {
         success: false,
-        errors: [{ message: 'Section missing title or data-key attribute' }]
+        errors: componentValidation.errors || [{ message: `Invalid component in List: ${componentType}` }]
       };
     }
 
-    const componentElement = sectionElement.children[0];
+    components.push(componentValidation.schema as AtomicComponentSchema);
+  }
+
+  if (components.length === 0) {
+    return {
+      success: false,
+      errors: [{ message: 'List must contain at least one atomic component' }]
+    };
+  }
+
+  const schema: ListSchema = {
+    type: 'List',
+    dataUuid,
+    components
+  };
+
+  return {
+    success: true,
+    schema
+  };
+}
+
+function validateGridSchema(element: Element, dataUuid: string): ValidationResult {
+  const columns = element.getAttribute('columns');
+  const columnsNumber = columns ? parseInt(columns, 10) : undefined;
+
+  // Find child components within the grid
+  const components: any[] = [];
+  
+  // Grid should contain data components as children
+  for (let i = 0; i < element.children.length; i++) {
+    const childElement = element.children[i];
+    const componentType = childElement.tagName as ComponentType;
+    const componentDataUuid = childElement.getAttribute('data-uuid') || `${dataUuid}-component-${i}`;
+    
+    // Validate child component (should be data components)
+    let componentValidation: ValidationResult;
+    switch (componentType) {
+      case 'Table':
+        componentValidation = validateTableSchema(childElement, componentDataUuid);
+        break;
+      case 'Card':
+        componentValidation = validateCardSchema(childElement, componentDataUuid);
+        break;
+      case 'List':
+        componentValidation = validateListSchema(childElement, componentDataUuid);
+        break;
+      default:
+        return {
+          success: false,
+          errors: [{ message: `Grid can only contain data components, found: ${componentType}` }]
+        };
+    }
+
+    if (!componentValidation.success || !componentValidation.schema) {
+      return {
+        success: false,
+        errors: componentValidation.errors || [{ message: `Invalid component in Grid: ${componentType}` }]
+      };
+    }
+
+    components.push(componentValidation.schema);
+  }
+
+  if (components.length === 0) {
+    return {
+      success: false,
+      errors: [{ message: 'Grid must contain at least one data component' }]
+    };
+  }
+
+  const schema: GridSchema = {
+    type: 'Grid',
+    dataUuid,
+    columns: columnsNumber,
+    components
+  };
+
+  return {
+    success: true,
+    schema
+  };
+}
+
+function validateTabsSchema(element: Element, dataUuid: string): ValidationResult {
+  const tabElements = element.querySelectorAll('tab');
+  if (tabElements.length === 0) {
+    return {
+      success: false,
+      errors: [{ message: 'Tabs must have at least one tab' }]
+    };
+  }
+
+  const tabs: TabSection[] = [];
+  
+  for (const tabElement of Array.from(tabElements)) {
+    const title = tabElement.getAttribute('title');
+    const dataKey = tabElement.getAttribute('data-key');
+    
+    if (!title || !dataKey) {
+      return {
+        success: false,
+        errors: [{ message: 'Tab missing title or data-key attribute' }]
+      };
+    }
+
+    // Find the first child element (ignoring text nodes)
+    const componentElement = tabElement.children[0];
+    
     if (!componentElement) {
       return {
         success: false,
-        errors: [{ message: `Section "${sectionTitle}" missing component element` }]
+        errors: [{ message: `Tab "${title}" missing component element` }]
       };
     }
 
@@ -218,35 +362,37 @@ function validateDashboardSchema(element: Element, dataUuid: string): Validation
       case 'Card':
         componentValidation = validateCardSchema(componentElement, componentDataUuid);
         break;
-      case 'KeyValueList':
-        componentValidation = validateKeyValueListSchema(componentElement, componentDataUuid);
+      case 'List':
+        componentValidation = validateListSchema(componentElement, componentDataUuid);
+        break;
+      case 'Grid':
+        componentValidation = validateGridSchema(componentElement, componentDataUuid);
         break;
       default:
         return {
           success: false,
-          errors: [{ message: `Unknown component type in section "${sectionTitle}": ${componentType}` }]
+          errors: [{ message: `Unknown component type in tab "${title}": ${componentType}` }]
         };
     }
 
     if (!componentValidation.success || !componentValidation.schema) {
       return {
         success: false,
-        errors: componentValidation.errors || [{ message: `Invalid component in section "${sectionTitle}"` }]
+        errors: componentValidation.errors || [{ message: `Invalid component in tab "${title}"` }]
       };
     }
 
-    sections.push({
-      title: sectionTitle,
+    tabs.push({
+      title,
       dataKey,
-      component: componentValidation.schema as TableSchema | CardSchema | KeyValueListSchema
+      component: componentValidation.schema as TableSchema | CardSchema | ListSchema | GridSchema
     });
   }
 
-  const schema: DashboardSchema = {
-    type: 'Dashboard',
+  const schema: TabsSchema = {
+    type: 'Tabs',
     dataUuid,
-    title,
-    sections
+    tabs
   };
 
   return {

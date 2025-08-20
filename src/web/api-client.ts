@@ -1,23 +1,17 @@
-import { FlatJsonObject, DashboardData } from './generative-ui-web';
+import { FlatJsonObject } from './generative-ui-web';
 
 const API_BASE_URL = 'http://localhost:3001/api';
 
 export interface ApiUIResponse {
   success: boolean;
-  ui?: {
-    type: string;
-    dataUuid: string;
-    // For single components
-    props?: string[];
-    // For dashboards
-    sections?: number;
-    categories?: string[];
-  };
+  schema?: any;  // The validated component schema
+  xml?: string;  // The raw XML from Claude
+  data?: any;    // The original data sent
   message?: string;
   error?: string;
 }
 
-export async function generateUIViaAPI(data: FlatJsonObject[] | DashboardData): Promise<ApiUIResponse> {
+export async function generateUIViaAPI(data: FlatJsonObject[] | Record<string, FlatJsonObject[]>): Promise<ApiUIResponse> {
   try {
     const response = await fetch(`${API_BASE_URL}/generate-ui`, {
       method: 'POST',

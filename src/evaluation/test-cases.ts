@@ -1,19 +1,19 @@
-import { FlatJsonObject, DashboardData } from '../types/schema';
+import { FlatJsonObject } from '../types/schema';
 
 export interface TestCase {
   name: string;
   description: string;
-  data: FlatJsonObject[] | DashboardData;
-  expectedComponentType: 'Table' | 'Card' | 'KeyValueList' | 'Dashboard';
+  data: FlatJsonObject[] | Record<string, FlatJsonObject[]>;
+  expectedComponentType: 'Table' | 'Card' | 'List' | 'Grid' | 'Tabs';
   expectedFeatures?: string[]; // What we expect to see in the schema
-  category: 'single-component' | 'dashboard' | 'edge-case';
+  category: 'data-component' | 'layout-component' | 'edge-case';
 }
 
 export const TEST_CASES: TestCase[] = [
-  // Single Component Tests
+  // Data Component Tests
   {
-    name: 'simple-user-list',
-    description: 'Basic user management data - should be Table',
+    name: 'user-comparison',
+    description: 'User data for comparison - should be Table',
     data: [
       { name: 'John Doe', email: 'john@example.com', role: 'Admin', status: 'Active' },
       { name: 'Jane Smith', email: 'jane@example.com', role: 'User', status: 'Inactive' },
@@ -21,39 +21,90 @@ export const TEST_CASES: TestCase[] = [
     ],
     expectedComponentType: 'Table',
     expectedFeatures: ['name', 'email', 'role', 'status'],
-    category: 'single-component'
+    category: 'data-component'
   },
 
   {
-    name: 'product-catalog',
-    description: 'E-commerce products - should be Card with title',
+    name: 'article-cards',
+    description: 'Content-rich articles - should be Card',
     data: [
-      { name: 'iPhone 15 Pro', price: 999, category: 'Electronics', brand: 'Apple', inStock: true },
-      { name: 'MacBook Air', price: 1199, category: 'Computers', brand: 'Apple', inStock: false },
-      { name: 'AirPods Pro', price: 249, category: 'Audio', brand: 'Apple', inStock: true }
+      { title: 'Getting Started Guide', author: 'John Doe', summary: 'A comprehensive guide', category: 'Documentation', readTime: '5 min' },
+      { title: 'Advanced Features', author: 'Jane Smith', summary: 'Deep dive into functionality', category: 'Tutorial', readTime: '12 min' }
     ],
     expectedComponentType: 'Card',
-    expectedFeatures: ['title-field'], // Focus on structural requirement
-    category: 'single-component'
+    expectedFeatures: ['title-field'],
+    category: 'data-component'
   },
 
   {
     name: 'app-settings',
-    description: 'Configuration settings - should be KeyValueList',
+    description: 'Configuration settings - should be List with KeyValue components',
     data: [
       { setting: 'Dark Mode', value: 'enabled', type: 'boolean', description: 'Enable dark theme' },
       { setting: 'Auto Save', value: 'disabled', type: 'boolean', description: 'Automatically save changes' },
       { setting: 'Language', value: 'English', type: 'string', description: 'Interface language' }
     ],
-    expectedComponentType: 'KeyValueList',
-    expectedFeatures: [], // Let LLM choose fields, focus on component type
-    category: 'single-component'
+    expectedComponentType: 'List',
+    expectedFeatures: [],
+    category: 'data-component'
   },
 
-  // Dashboard Tests
   {
-    name: 'admin-dashboard',
-    description: 'Multi-category admin data - should be Dashboard',
+    name: 'simple-tags',
+    description: 'Simple tag enumeration - should be List',
+    data: [
+      { tag: 'React' },
+      { tag: 'TypeScript' },
+      { tag: 'JavaScript' },
+      { tag: 'CSS' },
+      { tag: 'HTML' }
+    ],
+    expectedComponentType: 'List',
+    expectedFeatures: [],
+    category: 'data-component'
+  },
+
+  // Layout Component Tests
+  {
+    name: 'product-grid',
+    description: 'Products arranged in grid layout - should be Grid',
+    data: [
+      { name: 'iPhone 15 Pro', price: 999, category: 'Electronics', image: 'iphone.jpg' },
+      { name: 'MacBook Air', price: 1199, category: 'Computers', image: 'macbook.jpg' },
+      { name: 'AirPods Pro', price: 249, category: 'Audio', image: 'airpods.jpg' },
+      { name: 'iPad Pro', price: 799, category: 'Tablets', image: 'ipad.jpg' }
+    ],
+    expectedComponentType: 'Grid',
+    expectedFeatures: [],
+    category: 'layout-component'
+  },
+
+  {
+    name: 'profile-tabs',
+    description: 'User profile with different sections - should be Tabs',
+    data: {
+      personal: [
+        { field: 'Name', value: 'John Doe' },
+        { field: 'Email', value: 'john@example.com' }
+      ],
+      activity: [
+        { action: 'Login', timestamp: '2024-01-15 09:00' },
+        { action: 'Updated profile', timestamp: '2024-01-14 15:30' }
+      ],
+      settings: [
+        { setting: 'Notifications', value: 'enabled' },
+        { setting: 'Theme', value: 'dark' }
+      ]
+    },
+    expectedComponentType: 'Tabs',
+    expectedFeatures: [],
+    category: 'layout-component'
+  },
+
+  // Multi-category Tests (using Tabs)
+  {
+    name: 'admin-tabs',
+    description: 'Multi-category admin data - should be Tabs',
     data: {
       users: [
         { name: 'Alice', email: 'alice@example.com', role: 'Admin' },
@@ -64,14 +115,14 @@ export const TEST_CASES: TestCase[] = [
         { name: 'Widget B', price: 149, category: 'Electronics' }
       ]
     },
-    expectedComponentType: 'Dashboard',
-    expectedFeatures: ['users', 'products', 'sections'],
-    category: 'dashboard'
+    expectedComponentType: 'Tabs',
+    expectedFeatures: ['users', 'products'],
+    category: 'layout-component'
   },
 
   {
-    name: 'analytics-dashboard',
-    description: 'Mixed analytics data types',
+    name: 'analytics-tabs',
+    description: 'Mixed analytics data types - should be Tabs',
     data: {
       metrics: [
         { metric: 'Page Views', value: '12,543', trend: 'up' },
@@ -83,9 +134,9 @@ export const TEST_CASES: TestCase[] = [
         { timestamp: '2024-01-15T10:31:00Z', event: 'Page View', page: '/dashboard' }
       ]
     },
-    expectedComponentType: 'Dashboard',
+    expectedComponentType: 'Tabs',
     expectedFeatures: ['metrics', 'events'],
-    category: 'dashboard'
+    category: 'layout-component'
   },
 
   // Edge Cases
@@ -136,12 +187,12 @@ export const TEST_CASES: TestCase[] = [
     ],
     expectedComponentType: 'Card',
     expectedFeatures: ['title-field'], // Focus on structural requirement
-    category: 'single-component'
+    category: 'data-component'
   },
 
   {
-    name: 'heterogeneous-dashboard',
-    description: 'Dashboard with very different data types',
+    name: 'heterogeneous-tabs',
+    description: 'Tabs with very different data types',
     data: {
       config: [
         { key: 'api_endpoint', value: 'https://api.example.com' },
@@ -154,14 +205,14 @@ export const TEST_CASES: TestCase[] = [
         { title: 'News Item', content: 'Lorem ipsum...', author: 'Editor' }
       ]
     },
-    expectedComponentType: 'Dashboard',
+    expectedComponentType: 'Tabs',
     expectedFeatures: ['config', 'users', 'articles'],
-    category: 'dashboard'
+    category: 'layout-component'
   },
 
   {
     name: 'empty-categories',
-    description: 'Dashboard with some empty data arrays',
+    description: 'Tabs with some empty data arrays',
     data: {
       active_users: [
         { name: 'John', status: 'online' }
@@ -171,7 +222,7 @@ export const TEST_CASES: TestCase[] = [
         { orderId: 'ORD-001', total: 99.99, customer: 'Jane Doe' }
       ]
     },
-    expectedComponentType: 'Dashboard',
+    expectedComponentType: 'Tabs',
     expectedFeatures: ['active_users', 'completed_orders'],
     category: 'edge-case'
   }

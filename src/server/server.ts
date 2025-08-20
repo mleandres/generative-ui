@@ -4,7 +4,7 @@ import dotenv from 'dotenv';
 import { createClaudeFunction } from '../claude-integration';
 import { createPrompt } from '../engine/prompt';
 import { parseSchema } from '../engine/validator';
-import { renderComponent } from '../engine/renderer';
+// import { renderComponent } from '../engine/renderer'; // Not needed on server - client-side rendering
 
 dotenv.config();
 
@@ -64,34 +64,13 @@ app.post('/api/generate-ui', async (req, res) => {
       throw new Error('No schema generated');
     }
 
-    // Generate the actual component
-    const result = renderComponent({
-      schema: validationResult.schema,
-      data: data as any // Type assertion since we handle both cases
-    });
-
-    // Extract result info based on component type
-    let resultType;
-    if (validationResult.schema.type === 'Dashboard') {
-      const dashboardSchema = validationResult.schema as any;
-      resultType = {
-        type: 'Dashboard',
-        dataUuid: dashboardSchema.dataUuid,
-        sections: dashboardSchema.sections.length,
-        categories: dashboardSchema.sections.map((s: any) => s.dataKey)
-      };
-    } else {
-      resultType = {
-        type: validationResult.schema.type,
-        props: Object.keys(result.props),
-        dataUuid: validationResult.schema.dataUuid
-      };
-    }
-    
+    // Return the XML schema and validation result for client-side rendering
     res.json({ 
       success: true,
-      ui: resultType,
-      message: `Generated ${resultType.type} successfully`
+      schema: validationResult.schema,
+      xml: llmResponse.trim(),
+      data: data,
+      message: `Generated ${validationResult.schema.type} successfully`
     });
     
   } catch (error) {
@@ -103,7 +82,7 @@ app.post('/api/generate-ui', async (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`🚀 Generative UI API Server running on http://localhost:${PORT}`);
+  console.log(`🚀 UPDATED Generative UI API Server running on http://localhost:${PORT}`);
   console.log(`📋 Health check: http://localhost:${PORT}/health`);
   console.log(`🎨 Smart UI API: POST http://localhost:${PORT}/api/generate-ui`);
   console.log(`   - Single component: send array of objects`);

@@ -36,8 +36,11 @@ async function runEvaluation() {
     case 'single':
       await runSingleComponent(evaluator);
       break;
-    case 'dashboard':
-      await runDashboard(evaluator);
+    case 'layout':
+      await runLayoutComponent(evaluator);
+      break;
+    case 'layouts':
+      await runLayoutTests(evaluator);
       break;
     case 'edge':
       await runEdgeCases(evaluator);
@@ -50,15 +53,22 @@ async function runEvaluation() {
 }
 
 async function runSingleComponent(evaluator: UISchemaEvaluator) {
-  console.log('🎯 Running Single Component Tests\n');
-  const testCases = getTestCasesByCategory('single-component');
+  console.log('🎯 Running Data Component Tests\n');
+  const testCases = getTestCasesByCategory('data-component');
   const summary = await evaluator.evaluateMultiple(testCases);
   printSummary(summary);
 }
 
-async function runDashboard(evaluator: UISchemaEvaluator) {
-  console.log('🗄️ Running Dashboard Tests\n');
-  const testCases = getTestCasesByCategory('dashboard');
+async function runLayoutComponent(evaluator: UISchemaEvaluator) {
+  console.log('🔲 Running Layout Component Tests\n');
+  const testCases = getTestCasesByCategory('layout-component');
+  const summary = await evaluator.evaluateMultiple(testCases);
+  printSummary(summary);
+}
+
+async function runLayoutTests(evaluator: UISchemaEvaluator) {
+  console.log('🗄️ Running Layout Tests\n');
+  const testCases = getTestCasesByCategory('layout-component');
   const summary = await evaluator.evaluateMultiple(testCases);
   printSummary(summary);
 }
@@ -129,7 +139,8 @@ function printUsage() {
   console.log('');
   console.log('Commands:');
   console.log('  all      - Run all tests (default)');
-  console.log('  single   - Run single component tests only');
+  console.log('  single   - Run data component tests only');
+  console.log('  layout   - Run layout component tests only');
   console.log('  dashboard- Run dashboard tests only');
   console.log('  edge     - Run edge case tests only');
   console.log('');

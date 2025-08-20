@@ -1,14 +1,16 @@
 import React from 'react';
-import { FlatJsonObject } from '../types/schema';
+import { FlatJsonObject, AtomicComponentSchema } from '../types/schema';
+import { Text } from './Text';
+import { KeyValue } from './KeyValue';
 
 interface CardProps {
   data: FlatJsonObject[];
   titleField?: string;
-  fields: string[];
+  components: AtomicComponentSchema[];
   dataUuid: string;
 }
 
-export const Card: React.FC<CardProps> = ({ data, titleField, fields, dataUuid }) => {
+export const Card: React.FC<CardProps> = ({ data, titleField, components, dataUuid }) => {
   const containerStyle: React.CSSProperties = {
     display: 'grid',
     gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
@@ -34,25 +36,31 @@ export const Card: React.FC<CardProps> = ({ data, titleField, fields, dataUuid }
     paddingBottom: '8px'
   };
 
-  const fieldStyle: React.CSSProperties = {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: '8px',
-    padding: '4px 0'
-  };
 
-  const labelStyle: React.CSSProperties = {
-    fontWeight: '500',
-    color: '#6b7280',
-    textTransform: 'capitalize',
-    fontSize: '14px'
-  };
-
-  const valueStyle: React.CSSProperties = {
-    color: '#374151',
-    fontSize: '14px',
-    fontWeight: '400'
+  const renderAtomicComponent = (component: AtomicComponentSchema, item: FlatJsonObject, index: number) => {
+    switch (component.type) {
+      case 'Text':
+        return (
+          <Text
+            key={`${component.dataUuid}-${index}`}
+            data={item}
+            field={component.field}
+            dataUuid={component.dataUuid}
+          />
+        );
+      case 'KeyValue':
+        return (
+          <KeyValue
+            key={`${component.dataUuid}-${index}`}
+            data={item}
+            keyLabel={component.key}
+            valueField={component.valueField}
+            dataUuid={component.dataUuid}
+          />
+        );
+      default:
+        return null;
+    }
   };
 
   return (
@@ -62,12 +70,9 @@ export const Card: React.FC<CardProps> = ({ data, titleField, fields, dataUuid }
           {titleField && (
             <h3 style={titleStyle}>{String(item[titleField] ?? '')}</h3>
           )}
-          {fields.map((field) => (
-            <div key={field} style={fieldStyle}>
-              <span style={labelStyle}>{field}:</span>
-              <span style={valueStyle}>{String(item[field] ?? '')}</span>
-            </div>
-          ))}
+          {components.map((component, componentIndex) => 
+            renderAtomicComponent(component, item, componentIndex)
+          )}
         </div>
       ))}
     </div>

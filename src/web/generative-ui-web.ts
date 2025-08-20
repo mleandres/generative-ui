@@ -1,5 +1,5 @@
 import React from 'react';
-import { FlatJsonObject, DashboardData } from '../types/schema';
+import { FlatJsonObject } from '../types/schema';
 import { createPrompt } from '../engine/prompt';
 import { parseSchema } from '../engine/browser-validator';
 import { renderComponent } from '../engine/renderer';
@@ -9,7 +9,7 @@ export interface GenerateUIOptions {
 }
 
 export async function generateUI(
-  data: FlatJsonObject[] | DashboardData, 
+  data: FlatJsonObject[] | Record<string, FlatJsonObject[]>, 
   options: GenerateUIOptions
 ): Promise<React.ReactElement> {
   if (!data) {

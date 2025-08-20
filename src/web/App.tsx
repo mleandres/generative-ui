@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { generateUI, FlatJsonObject, DashboardData } from './generative-ui-web'
+import { generateUI, FlatJsonObject } from './generative-ui-web'
 import { 
   generateUIViaAPI, 
   checkServerHealth 
@@ -104,7 +104,7 @@ const sampleDataSets = {
   ]
 }
 
-const dashboardData: DashboardData = {
+const tabsData: Record<string, FlatJsonObject[]> = {
   users: [
     { name: 'John Doe', email: 'john@example.com', role: 'Admin', status: 'Active' },
     { name: 'Jane Smith', email: 'jane@example.com', role: 'User', status: 'Active' },
@@ -140,16 +140,21 @@ function App() {
       if (useAPI && serverConnected) {
         // Use real Claude API via server
         const result = await generateUIViaAPI(data)
-        if (result.success) {
-          // For API calls, we just show the response info since we can't pass React elements
+        if (result.success && result.schema) {
+          // Import renderComponent dynamically to use it client-side
+          const { renderComponent } = await import('../engine/renderer')
+          const actualComponent = renderComponent({
+            schema: result.schema,
+            data: result.data
+          })
+          
           setComponents(prev => ({ 
             ...prev, 
-            [datasetName]: <div style={{ padding: '20px', background: '#f0f9ff', border: '1px solid #0ea5e9', borderRadius: '8px' }}>
-              <h3>✅ Generated via Claude API</h3>
-              <p><strong>UI Type:</strong> {result.ui?.type}</p>
-              <p><strong>Data UUID:</strong> {result.ui?.dataUuid}</p>
-              {result.ui?.props && <p><strong>Props:</strong> {result.ui.props.join(', ')}</p>}
-              <p><strong>Message:</strong> {result.message}</p>
+            [datasetName]: <div>
+              <div style={{ marginBottom: '10px', padding: '10px', background: '#f0f9ff', border: '1px solid #0ea5e9', borderRadius: '8px', fontSize: '12px' }}>
+                ✅ Generated {result.schema.type} via Claude API | {result.message}
+              </div>
+              {actualComponent}
             </div>
           }))
         } else {
@@ -178,17 +183,22 @@ function App() {
     try {
       if (useAPI && serverConnected) {
         // Use real Claude API via server
-        const result = await generateUIViaAPI(dashboardData)
-        if (result.success) {
+        const result = await generateUIViaAPI(tabsData)
+        if (result.success && result.schema) {
+          // Import renderComponent dynamically to use it client-side
+          const { renderComponent } = await import('../engine/renderer')
+          const actualComponent = renderComponent({
+            schema: result.schema,
+            data: result.data
+          })
+          
           setComponents(prev => ({ 
             ...prev, 
-            [dashboardKey]: <div style={{ padding: '20px', background: '#f0f9ff', border: '1px solid #0ea5e9', borderRadius: '8px' }}>
-              <h3>✅ Generated Dashboard via Claude API</h3>
-              <p><strong>UI Type:</strong> {result.ui?.type}</p>
-              <p><strong>Data UUID:</strong> {result.ui?.dataUuid}</p>
-              {result.ui?.sections && <p><strong>Sections:</strong> {result.ui.sections}</p>}
-              {result.ui?.categories && <p><strong>Categories:</strong> {result.ui.categories.join(', ')}</p>}
-              <p><strong>Message:</strong> {result.message}</p>
+            [dashboardKey]: <div>
+              <div style={{ marginBottom: '10px', padding: '10px', background: '#f0f9ff', border: '1px solid #0ea5e9', borderRadius: '8px', fontSize: '12px' }}>
+                ✅ Generated {result.schema.type} via Claude API | {result.message}
+              </div>
+              {actualComponent}
             </div>
           }))
         } else {
@@ -196,7 +206,7 @@ function App() {
         }
       } else {
         // Use mock function for demo
-        const component = await generateUI(dashboardData, { llmFunction: mockClaudeFunction })
+        const component = await generateUI(tabsData, { llmFunction: mockClaudeFunction })
         setComponents(prev => ({ ...prev, [dashboardKey]: component }))
       }
     } catch (error) {
@@ -255,7 +265,7 @@ function App() {
         <details>
           <summary>View Dashboard Data (Users + Products)</summary>
           <pre style={{ textAlign: 'left', background: '#f3f4f6', padding: '10px', borderRadius: '4px', overflow: 'auto' }}>
-            {JSON.stringify(dashboardData, null, 2)}
+            {JSON.stringify(tabsData, null, 2)}
           </pre>
         </details>
         

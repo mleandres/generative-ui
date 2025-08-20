@@ -1,14 +1,15 @@
 import React from 'react';
-import { FlatJsonObject } from '../types/schema';
+import { FlatJsonObject, AtomicComponentSchema } from '../types/schema';
+import { Text } from './Text';
+import { KeyValue } from './KeyValue';
 
 interface ListProps {
   data: FlatJsonObject[];
-  itemField: string;
-  displayFields: string[];
+  components: AtomicComponentSchema[];
   dataUuid: string;
 }
 
-export const List: React.FC<ListProps> = ({ data, itemField, displayFields, dataUuid }) => {
+export const List: React.FC<ListProps> = ({ data, components, dataUuid }) => {
   const containerStyle: React.CSSProperties = {
     width: '100%',
     backgroundColor: 'white',
@@ -32,17 +33,31 @@ export const List: React.FC<ListProps> = ({ data, itemField, displayFields, data
     alignItems: 'center'
   };
 
-  const primaryStyle: React.CSSProperties = {
-    fontWeight: '500',
-    color: '#1f2937',
-    fontSize: '14px'
-  };
 
-  const secondaryStyle: React.CSSProperties = {
-    color: '#6b7280',
-    fontSize: '12px',
-    display: 'flex',
-    gap: '12px'
+  const renderAtomicComponent = (component: AtomicComponentSchema, item: FlatJsonObject, index: number) => {
+    switch (component.type) {
+      case 'Text':
+        return (
+          <Text
+            key={`${component.dataUuid}-${index}`}
+            data={item}
+            field={component.field}
+            dataUuid={component.dataUuid}
+          />
+        );
+      case 'KeyValue':
+        return (
+          <KeyValue
+            key={`${component.dataUuid}-${index}`}
+            data={item}
+            keyLabel={component.key}
+            valueField={component.valueField}
+            dataUuid={component.dataUuid}
+          />
+        );
+      default:
+        return null;
+    }
   };
 
   return (
@@ -56,19 +71,11 @@ export const List: React.FC<ListProps> = ({ data, itemField, displayFields, data
               borderBottom: index === data.length - 1 ? 'none' : '1px solid #f3f4f6'
             }}
           >
-            <span style={primaryStyle}>
-              {String(item[itemField] ?? '')}
-            </span>
-            
-            {displayFields.length > 0 && (
-              <div style={secondaryStyle}>
-                {displayFields.map(field => (
-                  <span key={field}>
-                    {String(item[field] ?? '')}
-                  </span>
-                ))}
-              </div>
-            )}
+            <div style={{ width: '100%' }}>
+              {components.map((component, componentIndex) => 
+                renderAtomicComponent(component, item, componentIndex)
+              )}
+            </div>
           </li>
         ))}
       </ul>

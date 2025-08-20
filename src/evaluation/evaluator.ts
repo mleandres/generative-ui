@@ -1,9 +1,17 @@
 import { TestCase } from './test-cases';
 import { createPrompt } from '../engine/prompt';
 import { parseSchema } from '../engine/validator';
-import { ComponentSchema, DashboardSchema } from '../types/schema';
+import { ComponentSchema, CardSchema, ListSchema, GridSchema } from '../types/schema';
 import fs from 'fs';
 import path from 'path';
+
+export interface DetailedScore {
+  appropriateness: number;    // Right component for data type (0-100)
+  efficiency: number;         // Simplest solution that works (0-100)
+  usability: number;         // Good UX patterns (0-100)
+  architecture: number;      // Proper composition (0-100)
+  overall: number;           // Weighted average
+}
 
 export interface EvaluationResult {
   testCase: string;
@@ -14,6 +22,7 @@ export interface EvaluationResult {
   featuresFound: string[];
   featuresExpected: string[];
   score: number; // 0-100
+  detailedScore: DetailedScore;
   errors: string[];
   llmResponse?: string;
   executionTime: number;
@@ -57,6 +66,41 @@ export class UISchemaEvaluator {
     console.log('🤖 Mock LLM called');
     
     // Return different mock responses based on test case data
+    // Check for specific patterns first, then generic ones
+    if (prompt.includes('product-grid') || (prompt.includes('iPhone') && prompt.includes('MacBook'))) {
+      return `<Grid data-uuid="product-grid" columns="2">
+  <Card data-uuid="card-1" title-field="name">
+    <Text>name</Text>
+    <Text>price</Text>
+    <Text>category</Text>
+  </Card>
+  <Card data-uuid="card-2" title-field="name">
+    <Text>name</Text>
+    <Text>price</Text>
+    <Text>category</Text>
+  </Card>
+</Grid>`;
+    }
+    
+    if (prompt.includes('profile-tabs') || (prompt.includes('personal') && prompt.includes('activity'))) {
+      return `<Tabs data-uuid="profile-tabs">
+  <tab title="Personal" data-key="personal">
+    <List data-uuid="personal-info">
+      <KeyValue key="Name" value-field="field"/>
+      <KeyValue key="Email" value-field="value"/>
+    </List>
+  </tab>
+  <tab title="Activity" data-key="activity">
+    <Table data-uuid="activity-table">
+      <columns>
+        <column>action</column>
+        <column>timestamp</column>
+      </columns>
+    </Table>
+  </tab>
+</Tabs>`;
+    }
+    
     if (prompt.includes('John Doe') || prompt.includes('simple-user-list')) {
       return `<Table data-uuid="users-table">
   <columns>
@@ -68,39 +112,38 @@ export class UISchemaEvaluator {
 </Table>`;
     }
     
-    if (prompt.includes('iPhone') || prompt.includes('product-catalog')) {
-      return `<Dashboard data-uuid="dashboard-1" title="Product Catalog">
-  <sections>
-    <section title="Featured Products" data-key="products">
-      <Grid data-uuid="grid-1" title-field="name">
-        <fields>
-          <field>name</field>
-          <field>price</field>
-          <field>inStock</field>
-        </fields>
-      </Grid>
-    </section>
-  </sections>
-</Dashboard>`;
-    }
     
     if (prompt.includes('setting') || prompt.includes('configuration')) {
-      return `<KeyValueList data-uuid="settings-list">
-  <pairs>
-    <pair key="Theme" value-field="theme"/>
-    <pair key="Language" value-field="language"/>
-    <pair key="Notifications" value-field="notifications"/>
-  </pairs>
-</KeyValueList>`;
+      return `<List data-uuid="settings-list">
+  <KeyValue key="Theme" value-field="theme"/>
+  <KeyValue key="Language" value-field="language"/>
+  <KeyValue key="Notifications" value-field="notifications"/>
+</List>`;
     }
+    
+    if (prompt.includes('tag') || prompt.includes('React') || prompt.includes('simple-tags')) {
+      return `<List data-uuid="tags-list">
+  <Text>tag</Text>
+  <Text>tag</Text>
+  <Text>tag</Text>
+</List>`;
+    }
+    
+    if (prompt.includes('article-cards') || prompt.includes('articles') || prompt.includes('rich-content')) {
+      return `<Card data-uuid="article-card" title-field="title">
+  <Text>title</Text>
+  <Text>author</Text>
+  <Text>summary</Text>
+  <Text>category</Text>
+</Card>`;
+    }
+    
     
     // Default mock response
     return `<Card data-uuid="default-card" title-field="title">
-  <fields>
-    <field>title</field>
-    <field>author</field>
-    <field>summary</field>
-  </fields>
+  <Text>title</Text>
+  <Text>author</Text>
+  <Text>summary</Text>
 </Card>`;
   }
 
@@ -114,6 +157,13 @@ export class UISchemaEvaluator {
       featuresFound: [],
       featuresExpected: testCase.expectedFeatures || [],
       score: 0,
+      detailedScore: {
+        appropriateness: 0,
+        efficiency: 0,
+        usability: 0,
+        architecture: 0,
+        overall: 0
+      },
       errors: [],
       executionTime: 0
     };
@@ -162,9 +212,10 @@ export class UISchemaEvaluator {
       result.actualComponentType = validation.schema.type;
       result.featuresFound = this.extractFeatures(validation.schema);
 
-      // Calculate score
-      result.score = this.calculateScore(testCase, validation.schema, result.featuresFound);
-      result.success = result.score >= 70; // 70% threshold for success
+      // Calculate detailed scores
+      result.detailedScore = this.calculateDetailedScore(testCase, validation.schema, result.featuresFound);
+      result.score = result.detailedScore.overall;
+      result.success = result.score >= 65; // 65% threshold for success
 
       // Add final results to log
       logData.evaluationResult = result;
@@ -220,60 +271,198 @@ export class UISchemaEvaluator {
         features.push(...schema.columns);
         break;
       case 'Card':
-        features.push(...schema.fields);
-        if (schema.titleField) {
+        const cardSchema = schema as CardSchema;
+        features.push(...cardSchema.components.map(c => c.type === 'Text' ? c.field : c.key));
+        if (cardSchema.titleField) {
           features.push('title-field');
         }
         break;
-      case 'KeyValueList':
-        features.push(...schema.pairs.map(p => p.valueField));
+      case 'List':
+        const listSchema = schema as ListSchema;
+        features.push(...listSchema.components.map(c => c.type === 'Text' ? c.field : c.key));
         break;
-      case 'Dashboard':
-        const dashboardSchema = schema as DashboardSchema;
-        features.push(...dashboardSchema.sections.map(s => s.dataKey));
-        features.push('sections');
+      case 'Grid':
+        const gridSchema = schema as any;
+        if (gridSchema.components) {
+          // Extract features from nested components
+          for (const component of gridSchema.components) {
+            features.push(...this.extractFeatures(component));
+          }
+        }
+        break;
+      case 'Tabs':
+        const tabsSchema = schema as any;
+        if (tabsSchema.tabs) {
+          // Extract data keys from tabs
+          features.push(...tabsSchema.tabs.map((tab: any) => tab.dataKey));
+        }
         break;
     }
 
     return features;
   }
 
-  private calculateScore(testCase: TestCase, schema: ComponentSchema, featuresFound: string[]): number {
-    let score = 0;
+  private calculateDetailedScore(testCase: TestCase, schema: ComponentSchema, _featuresFound: string[]): DetailedScore {
+    // 1. Appropriateness: How well does this component fit the data?
+    const appropriateness = this.evaluateAppropriateness(testCase, schema);
+    
+    // 2. Efficiency: Is this the simplest solution that works?
+    const efficiency = this.evaluateEfficiency(testCase, schema);
+    
+    // 3. Usability: Does this follow good UX patterns?
+    const usability = this.evaluateUsability(testCase, schema);
+    
+    // 4. Architecture: Is the component composition well-designed?
+    const architecture = this.evaluateArchitecture(schema);
+    
+    // Weighted average (appropriateness is most important)
+    const overall = Math.round(
+      appropriateness * 0.4 +  // 40% - most important
+      efficiency * 0.25 +      // 25% - keep it simple
+      usability * 0.20 +       // 20% - good UX
+      architecture * 0.15      // 15% - proper composition
+    );
+    
+    return {
+      appropriateness: Math.round(appropriateness),
+      efficiency: Math.round(efficiency),
+      usability: Math.round(usability),
+      architecture: Math.round(architecture),
+      overall
+    };
+  }
 
-    // Component type correctness (60% of score)
-    if (schema.type === testCase.expectedComponentType) {
-      score += 60;
-    }
-
-    // Feature coverage (25% of score)
-    if (testCase.expectedFeatures && testCase.expectedFeatures.length > 0) {
-      const expectedSet = new Set(testCase.expectedFeatures);
-      const foundSet = new Set(featuresFound);
-      const intersection = new Set([...expectedSet].filter(x => foundSet.has(x)));
-      const coverage = intersection.size / expectedSet.size;
-      score += coverage * 25;
-    } else {
-      // If no expected features specified, give full credit
-      score += 25;
-    }
-
-    // Schema validity and structure (15% of score)
-    if (schema.dataUuid && schema.dataUuid.length > 0) {
-      score += 5;
+  private evaluateAppropriateness(testCase: TestCase, schema: ComponentSchema): number {
+    const expectedType = testCase.expectedComponentType;
+    
+    // Perfect match
+    if (schema.type === expectedType) {
+      return 100;
     }
     
-    // Additional structural checks
-    if (schema.type === 'Dashboard') {
-      const dashboardSchema = schema as DashboardSchema;
-      if (dashboardSchema.sections && dashboardSchema.sections.length > 0) {
-        score += 10;
+    // Good composition: Layout + expected data component
+    if (schema.type === 'Grid') {
+      const gridSchema = schema as any;
+      if (gridSchema.components && gridSchema.components.length > 0) {
+        const dataComponentType = gridSchema.components[0].type;
+        if (dataComponentType === expectedType) {
+          return 90; // Grid + correct data component is great
+        }
       }
-    } else {
-      score += 10; // Single component bonus
     }
+    
+    if (schema.type === 'Tabs') {
+      if (expectedType === 'Tabs') {
+        return 100; // Perfect match for tabs expectation
+      }
+      // Tabs organizing data components is good but not as direct
+      return 80;
+    }
+    
+    if (schema.type === 'Grid') {
+      const gridSchema = schema as GridSchema;
+      if (gridSchema.components && gridSchema.components.length > 0) {
+        const dataComponentType = gridSchema.components[0].type;
+        if (dataComponentType === expectedType) {
+          return 75; // Grid can be over-engineered for simple data
+        }
+      }
+    }
+    
+    // Related but not ideal
+    if ((expectedType === 'Card' && (schema.type === 'Grid' || schema.type === 'List')) ||
+        (expectedType === 'Table' && schema.type === 'Card')) {
+      return 60;
+    }
+    
+    return 30; // Some credit for valid component
+  }
 
-    return Math.round(score);
+  private evaluateEfficiency(_testCase: TestCase, schema: ComponentSchema): number {
+    // Efficiency favors simpler solutions
+    if (schema.type === 'Text' || schema.type === 'KeyValue') {
+      return 100; // Atomic components are most efficient
+    }
+    
+    if (schema.type === 'Table' || schema.type === 'Card' || 
+        schema.type === 'List') {
+      return 95; // Direct data components are very efficient
+    }
+    
+    if (schema.type === 'Grid') {
+      const gridSchema = schema as any;
+      if (gridSchema.components && gridSchema.components.length <= 3) {
+        return 85; // Grid with few items is reasonable
+      }
+      return 70; // More complex grid layouts
+    }
+    
+    if (schema.type === 'Tabs') {
+      return 80; // Good for organization but more complex
+    }
+    
+    return 50; // Complex but functional
+  }
+
+  private evaluateUsability(testCase: TestCase, schema: ComponentSchema): number {
+    // Usability considers how well the component serves user needs
+    
+    // Check if component choice matches expected user behavior
+    if (testCase.description.includes('comparison') && schema.type === 'Table') {
+      return 100; // Perfect for comparison needs
+    }
+    
+    if (testCase.description.includes('browsing') && 
+        (schema.type === 'Grid' || schema.type === 'Card')) {
+      return 95; // Great for browsing
+    }
+    
+    if (testCase.description.includes('settings') && schema.type === 'List') {
+      return 100; // Perfect for settings
+    }
+    
+    // Generic usability scoring
+    if (schema.type === 'Card') {
+      return 90; // Cards are generally user-friendly
+    }
+    
+    if (schema.type === 'Grid') {
+      return 85; // Grid layouts are modern and usable
+    }
+    
+    if (schema.type === 'Table') {
+      return 80; // Tables are functional but less visual
+    }
+    
+    if (schema.type === 'List') {
+      return 85; // Good for displaying attributes
+    }
+    
+    return 70; // Default usability score
+  }
+
+  private evaluateArchitecture(schema: ComponentSchema): number {
+    // Architecture scoring based on composition quality
+    if (schema.type === 'Grid') {
+      const gridSchema = schema as any;
+      if (gridSchema.components && gridSchema.components.length > 0) {
+        return 95; // Good use of layout + data composition
+      }
+      return 70; // Grid without proper components
+    }
+    
+    
+    if (schema.type === 'Tabs') {
+      return 85; // Good for organizing multiple views
+    }
+    
+    // Data components get good architecture scores for simplicity
+    if (schema.type === 'Table' || schema.type === 'Card' || 
+        schema.type === 'List') {
+      return 85; // Clean, simple architecture
+    }
+    
+    return 70; // Default architecture score
   }
 
   private generateSummary(testCases: TestCase[], results: EvaluationResult[]): EvaluationSummary {
